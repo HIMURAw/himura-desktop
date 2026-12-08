@@ -3,7 +3,7 @@
 #
 #   ./install.sh                         pick the parts from a list
 #   ./install.sh island                  only Dynamic Island
-#   ./install.sh island widgets theme    any parts, in any order
+#   ./install.sh island dock widgets     any parts, in any order
 #   ./install.sh all                     everything except Away Lock
 #
 # Without cloning:
@@ -15,7 +15,6 @@
 #   widgets    Glass Widgets: weather, calendar, clock, notes, music, system on the desktop
 #   windows    Glass Windows: cut-corner window frames, snap layouts
 #   files      Glass Files: a file manager laid out like Windows 11 Explorer
-#   theme      Mor theme and icons: GTK 3/4, libadwaita, Shell and Papirus in one colour (tema-rengi)
 #   away-lock  Away Lock: locks the screen when you walk away (needs Howdy)
 #
 # Options:
@@ -24,18 +23,19 @@
 #   --force                 run on a GNOME other than 50 (untested)
 #   --list                  print the parts and exit
 #
-# Everything goes to your home folder: sources in ~/.local/src, extensions in
-# ~/.local/share/gnome-shell/extensions, themes in ~/.themes and ~/.local/share/themes.
-# Only the distro packages need sudo. Run it again to update; ./uninstall.sh takes parts back out.
+# Every part follows one colour theme: `glass-theme blue` (installed with any part) recolours
+# them all, live. Everything goes to your home folder: sources in ~/.local/src, extensions in
+# ~/.local/share/gnome-shell/extensions, glass-theme in ~/.local/bin. Only the distro packages
+# need sudo. Run it again to update; ./uninstall.sh takes parts back out.
 set -euo pipefail
 
 GIT="${HIMURA_GIT:-https://github.com/HIMURAw}"
 SRC="${HIMURA_SRC:-$HOME/.local/src}"
 
-PARTS=(island dock widgets windows files theme away-lock)
+PARTS=(island dock widgets windows files away-lock)
 declare -A NAME=(
     [island]="Dynamic Island" [dock]="Glass Dock" [widgets]="Glass Widgets" [windows]="Glass Windows"
-    [files]="Glass Files" [theme]="Mor theme + icons" [away-lock]="Away Lock"
+    [files]="Glass Files" [away-lock]="Away Lock"
 )
 declare -A ABOUT=(
     [island]="the top bar as a glass island: control center, notifications, media"
@@ -43,7 +43,6 @@ declare -A ABOUT=(
     [widgets]="weather, calendar, clock, notes, music and system on the desktop"
     [windows]="cut-corner window frames, snap layouts (Super+Z), Super+arrows"
     [files]="a file manager laid out like Windows 11 Explorer"
-    [theme]="GTK, libadwaita, Shell and icons in one colour; tema-rengi recolours all"
     [away-lock]="locks the screen when you walk away (needs Howdy and a camera)"
 )
 declare -A REPO=(
@@ -132,8 +131,7 @@ if ((DEPS)); then
     elif have zypper; then PM=zypper; else PM=; fi
     if [[ -z $PM ]]; then
         echo "Unknown package manager. Install git, gettext and the glib2 tools (and for files: GTK 4," >&2
-        echo "libadwaita, PyGObject; for theme: curl, Pillow, ImageMagick, sassc, User Themes), then" >&2
-        echo "run again with --no-deps." >&2
+        echo "libadwaita and PyGObject), then run again with --no-deps." >&2
         exit 1
     fi
     pkgs=()
@@ -152,12 +150,6 @@ if ((DEPS)); then
             "python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 desktop-file-utils xdg-utils" \
             "python python-gobject gtk4 libadwaita desktop-file-utils xdg-utils" \
             "python3 python3-gobject typelib-1_0-Gtk-4_0 typelib-1_0-Adw-1 desktop-file-utils xdg-utils"
-    fi
-    if want theme; then
-        add "curl tar xz unzip python3 python3-pillow ImageMagick sassc dconf gnome-shell-extension-user-theme" \
-            "curl tar xz-utils unzip python3 python3-pil imagemagick sassc dconf-cli gnome-shell-extensions" \
-            "curl tar xz unzip python python-pillow imagemagick sassc dconf gnome-shell-extensions" \
-            "curl tar xz unzip python3 python3-Pillow ImageMagick sassc dconf gnome-shell-extension-user-theme"
     fi
     say "Installing packages (needs sudo): ${pkgs[*]}"
     case $PM in
@@ -180,9 +172,8 @@ fetch() {  # fetch REPO
     fi
     echo "  $1"
 }
-for p in "${CHOSEN[@]}"; do
-    if [[ $p == theme ]]; then fetch mor-theme; fetch mor-icons; else fetch "${REPO[$p]}"; fi
-done
+fetch himura-desktop   # for glass-theme
+for p in "${CHOSEN[@]}"; do fetch "${REPO[$p]}"; done
 
 enable_ext() {
     local uuid=$1 enabled
@@ -195,45 +186,11 @@ enable_ext() {
     fi
 }
 
-# ---------- theme ----------
-if want theme; then
-    THEMES="$HOME/.local/share/themes"
-    mkdir -p "$THEMES" "$HOME/.themes"
-    if [[ ! -d "$THEMES/adw-gtk3-dark" && ! -d /usr/share/themes/adw-gtk3-dark ]]; then
-        say "adw-gtk3 (GTK 3 apps in the libadwaita style)"
-        url=$(curl -fsSL https://api.github.com/repos/lassekongo83/adw-gtk3/releases/latest |
-            grep -oE '"browser_download_url": *"[^"]+\.tar\.xz"' | head -1 | cut -d'"' -f4)
-        curl -fsSL "$url" | tar -xJ -C "$THEMES"
-    fi
-    if [[ ! -d "$HOME/.themes/Orchis-Purple-Dark" && ! -d "$THEMES/Orchis-Purple-Dark" ]]; then
-        say "Orchis (the Shell theme Mor is drawn from)"
-        tmp=$(mktemp -d)
-        git clone -q --depth 1 https://github.com/vinceliuice/Orchis-theme "$tmp/orchis"
-        (cd "$tmp/orchis" && ./install.sh -t purple -c dark >/dev/null)
-        rm -rf "$tmp"
-    fi
-    if [[ ! -d /usr/share/icons/Papirus && ! -d "$SRC/papirus-icon-theme" ]]; then
-        say "Papirus (the icons Mor recolours)"
-        git clone -q --depth 1 https://github.com/PapirusDevelopmentTeam/papirus-icon-theme "$SRC/papirus-icon-theme"
-    fi
-
-    say "Mor theme"
-    mkdir -p "$HOME/.config/tema" "$HOME/.local/bin" "$HOME/.config/gtk-4.0"
-    [[ -f "$HOME/.config/tema/current.json" ]] || echo '{"name": "mor"}' > "$HOME/.config/tema/current.json"
-    gtk4="$HOME/.config/gtk-4.0/gtk.css"
-    if [[ -f "$gtk4" && ! -f "$gtk4.before-himura" ]] && ! grep -q "mor-theme" "$gtk4"; then
-        cp "$gtk4" "$gtk4.before-himura"   # your own libadwaita CSS, put back by uninstall.sh
-    fi
-    ln -sfn "$SRC/mor-theme/tema-rengi" "$HOME/.local/bin/tema-rengi"
-    enable_ext user-theme@gnome-shell-extensions.gcampax.github.com
-    # tema-rengi builds GTK 3/4 + Shell, sets them, the accent, and Zen/Spotify if you use them
-    python3 "$SRC/mor-theme/tema-rengi" "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' \
-        "$HOME/.config/tema/current.json")" --no-icons
-
-    say "Mor icons (about 34,000, takes 2-3 minutes)"
-    python3 "$SRC/mor-icons/build.py"
-    gsettings set org.gnome.desktop.interface icon-theme Mor || true
-fi
+# ---------- colour ----------
+say "glass-theme (one colour for every part)"
+mkdir -p "$HOME/.config/tema" "$HOME/.local/bin"
+[[ -f "$HOME/.config/tema/current.json" ]] || echo '{"name": "mor"}' > "$HOME/.config/tema/current.json"
+ln -sfn "$SRC/himura-desktop/glass-theme" "$HOME/.local/bin/glass-theme"
 
 # ---------- extensions ----------
 if ((EXT)); then
@@ -269,5 +226,5 @@ fi
 echo
 echo "Done: ${CHOSEN[*]}"
 if ((EXT)); then echo "Log out and back in: GNOME loads new extensions only at login (on Wayland)."; fi
-if want theme; then echo "  tema-rengi turkuaz | yesil | mavi | mor | gri | cam   recolour the whole desktop"; fi
+echo "  glass-theme blue   recolours every part (glass-theme alone lists the themes)"
 echo "  Add more parts later the same way; uninstall.sh [part...] takes them back out."

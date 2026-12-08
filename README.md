@@ -1,19 +1,27 @@
 # himura-desktop
 
-A frosted glass desktop for GNOME 50 with its own shape (45° cut corners, thin lavender
-lines): a dynamic island in the top bar, a dock, desktop widgets, Windows-style snapping, a
-file manager and a theme for everything else, all switching colour together.
+A frosted glass desktop for GNOME 50: a dynamic island in the top bar, a dock, desktop
+widgets, Windows-style snapping and a file manager, all in the same glass and all switching
+colour together, from violet with 45° cut corners to iOS-style liquid glass.
 
-**You do not have to take all of it.** Seven separate parts, each works on its own. The
+![The ios theme: the island, widgets, dock and Glass Files](screenshots/desktop-ios.webp)
+
+<details><summary>The original violet theme, with 45° cut corners</summary>
+
+![The violet theme](screenshots/desktop-violet.webp)
+
+</details>
+
+**You do not have to take all of it.** Six separate parts, each works on its own. The
 installer lets you tick the ones you want, or you name them on the command line:
 
 ```bash
-# Pick from a checklist (island, dock, widgets, windows, files, theme, away-lock)
+# Pick from a checklist (island, dock, widgets, windows, files, away-lock)
 curl -fsSL https://raw.githubusercontent.com/HIMURAw/himura-desktop/main/install.sh | bash
 
 # Or name exactly what you want
 curl -fsSL https://raw.githubusercontent.com/HIMURAw/himura-desktop/main/install.sh | bash -s -- dock
-curl -fsSL https://raw.githubusercontent.com/HIMURAw/himura-desktop/main/install.sh | bash -s -- island widgets theme
+curl -fsSL https://raw.githubusercontent.com/HIMURAw/himura-desktop/main/install.sh | bash -s -- island dock widgets
 ```
 
 Then log out and back in. Only the packages the chosen parts need are installed, and you can
@@ -27,20 +35,15 @@ cd himura-desktop
 ./install.sh
 ```
 
-![Glass Dock](screenshots/dock.png)
-
-<!-- screenshot: a full desktop with the island, dock, widgets and a snapped window in the same colour theme, no personal data (use a neutral weather city, an empty notes widget, no chat or assistant icons, no company logos) -->
-
 ## What you get
 
 | Part | Name to install it | What it is |
 | --- | --- | --- |
-| [Dynamic Island](https://github.com/HIMURAw/gnome-dynamic-island) | `island` | The top bar as a small glass island: control center, notifications, what is playing, side islands |
+| [Dynamic Island](https://github.com/HIMURAw/gnome-dynamic-island) | `island` | The top bar as a small glass island: control center, notifications, what is playing, a file shelf |
 | [Glass Dock](https://github.com/HIMURAw/gnome-glass-dock) | `dock` | A dock with magnification, bouncing launches, badges and smart auto-hide |
 | [Glass Widgets](https://github.com/HIMURAw/gnome-glass-widgets) | `widgets` | Desktop widgets: weather, calendar, clock, notes, music, system, network |
 | [Glass Windows](https://github.com/HIMURAw/glass-windows) | `windows` | Cut-corner window frames, snap layouts (`Super+Z`), snap assist, `Super`+arrows |
 | [Glass Files](https://github.com/HIMURAw/glass-files) | `files` | A file manager laid out like Windows 11 Explorer, in the same look |
-| [Mor theme](https://github.com/HIMURAw/mor-theme) + [Mor icons](https://github.com/HIMURAw/mor-icons) | `theme` | GTK 3, GTK 4 / libadwaita and GNOME Shell theme, Papirus recoloured, plus `tema-rengi` |
 | [Away Lock](https://github.com/HIMURAw/gnome-away-lock) | `away-lock` | Locks the screen when you walk away (needs Howdy and a camera; not in `all`) |
 
 `./install.sh all` takes everything except Away Lock; `./install.sh --list` prints the parts.
@@ -52,30 +55,35 @@ cd himura-desktop
 - **I want weather, a calendar or notes on my desktop:** `widgets`
 - **I want Windows-style snapping and cut-corner window frames:** `windows`
 - **I want a file manager that looks like Windows 11 Explorer:** `files`
-- **I want apps, icons and the Shell to share one colour:** `theme`
 - **I want the screen to lock when I leave my desk:** `away-lock` (needs Howdy face
   recognition and a camera)
-- **I just want to try it:** `island dock theme` shows the most change; remove it again with
+- **I just want to try it:** `island dock` shows the most change; remove it again with
   `./uninstall.sh`
 
 ## One colour for the whole desktop
 
-`tema-rengi` comes with `theme`:
+Every part comes in eight colour themes and they all change together, live, with no restart.
+`glass-theme` is installed with any part:
 
 ```bash
-tema-rengi turkuaz    # turquoise
-tema-rengi yesil      # green
-tema-rengi mavi       # blue
-tema-rengi mor        # violet (the original)
-tema-rengi gri        # grey
-tema-rengi cam        # glass: dusk lake wallpaper, soft blue
+glass-theme              # list the themes, * marks the current one
+glass-theme turquoise
+glass-theme green
+glass-theme blue
+glass-theme violet       # the original: violet, 45° cut corners
+glass-theme grey
+glass-theme glass        # soft blue, rounded corners
+glass-theme smoke        # dark smoked glass with an amber accent
+glass-theme ios          # liquid glass, iOS system blue
+glass-theme ios --tint 0.8   # ios only: 0 = clearer glass, 1 = more tinted
 ```
 
-The island, dock, widgets, window frames and Glass Files change at once (if you installed
-them); the GTK and Shell theme, accent colour and wallpaper are rebuilt; the icons are
-repainted in the background (2-3 minutes). If you use them, Zen Browser and Spotify
-([Spicetify](https://spicetify.app)) follow too; see the
-[Mor theme](https://github.com/HIMURAw/mor-theme) README for those.
+The themes also have their original Turkish names (`turkuaz`, `yesil`, `mavi`, `mor`, `gri`,
+`cam`, `fume`, `ios`); that is what ends up in `~/.config/tema/current.json`, the one file
+every part watches. You can write it by hand too: `{"name": "mavi"}`.
+
+The set colours its own parts only. Your apps keep GNOME's look; to match them, pick the closest
+accent colour in Settings → Appearance.
 
 ## Options
 
@@ -94,10 +102,9 @@ repainted in the background (2-3 minutes). If you use them, Zen Browser and Spot
 ./uninstall.sh --purge      # also delete the sources in ~/.local/src
 ```
 
-Extensions are turned off and removed. `theme` brings back GNOME's own theme and icons and
-your own `~/.config/gtk-4.0/gtk.css`, if you had one. `files` gives your folders back to
-Nautilus. Distro packages and the themes the set builds on (adw-gtk3, Orchis, Papirus) stay.
-Log out and back in afterwards.
+Extensions are turned off and removed. `files` gives your folders back to Nautilus. Taking
+everything out also removes `glass-theme` and the colour choice. Distro packages stay. Log out
+and back in afterwards.
 
 ## FAQ
 
@@ -129,11 +136,10 @@ packages the parts you picked need. Everything else is written to your home fold
 `--no-deps` nothing uses `sudo`.
 
 **Where is everything installed?**
-Sources in `~/.local/src`, extensions in `~/.local/share/gnome-shell/extensions`, themes in
-`~/.themes` and `~/.local/share/themes`, icons in `~/.local/share/icons`, the `tema-rengi`
-command in `~/.local/bin`, the chosen colour in `~/.config/tema/current.json`. The `theme`
-part also writes `~/.config/gtk-4.0/gtk.css`; your own is saved as `gtk.css.before-himura`
-and put back by `uninstall.sh`.
+Sources in `~/.local/src`, extensions in `~/.local/share/gnome-shell/extensions`, the
+`glass-theme` command in `~/.local/bin`, the chosen colour in `~/.config/tema/current.json`.
+Glass Files adds its launcher to `~/.local/share/applications`. Nothing outside your home
+folder changes, apart from the distro packages.
 
 **Does it clash with my current dock or top bar?**
 Only when you pick `dock` or `island`. With `dock`, the installer turns off Ubuntu Dock,

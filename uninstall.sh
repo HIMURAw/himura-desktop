@@ -2,23 +2,22 @@
 # Takes himura-desktop back out, all of it or only some parts:
 #
 #   ./uninstall.sh                  everything
-#   ./uninstall.sh dock widgets     only these parts (island dock widgets windows files theme away-lock)
+#   ./uninstall.sh dock widgets     only these parts (island dock widgets windows files away-lock)
 #   ./uninstall.sh --purge [...]    also delete their sources in ~/.local/src
 #
-# Extensions are turned off and removed; theme brings back GNOME's own theme, icons and your
-# own ~/.config/gtk-4.0/gtk.css; files gives folders back to Nautilus. Distro packages and the
-# themes it builds on (adw-gtk3, Orchis, Papirus) stay.
+# Extensions are turned off and removed; files gives folders back to Nautilus. Taking everything
+# out also removes glass-theme and the colour choice. Distro packages stay.
 set -uo pipefail
 
 SRC="${HIMURA_SRC:-$HOME/.local/src}"
-PARTS=(island dock widgets windows files theme away-lock)
+PARTS=(island dock widgets windows files away-lock)
 declare -A UUID=(
     [island]=dynamic-island@himuraw [dock]=glass-dock@himuraw [widgets]=glass-widgets@himuraw
     [windows]=glass-windows@himuraw [away-lock]=away-lock@himuraw
 )
 declare -A SOURCES=(
     [island]=gnome-dynamic-island [dock]=gnome-glass-dock [widgets]=gnome-glass-widgets
-    [windows]=glass-windows [files]=glass-files [theme]="mor-theme mor-icons" [away-lock]=gnome-away-lock
+    [windows]=glass-windows [files]=glass-files [away-lock]=gnome-away-lock
 )
 
 PURGE=0
@@ -54,22 +53,13 @@ if want files; then
     echo "  removed files"
 fi
 
-if want theme; then
-    rm -f "$HOME/.local/bin/tema-rengi"
-    gsettings reset org.gnome.desktop.interface gtk-theme
-    gsettings reset org.gnome.desktop.interface icon-theme
-    gsettings reset org.gnome.desktop.interface accent-color
-    gsettings reset org.gnome.shell.extensions.user-theme name 2>/dev/null
-    rm -rf "$HOME/.themes/Mor" "$HOME/.local/share/icons/Mor" "$HOME/.local/share/icons/Mor-Base"
-    gtk4="$HOME/.config/gtk-4.0/gtk.css"
-    if [[ -f "$gtk4.before-himura" ]]; then
-        mv "$gtk4.before-himura" "$gtk4"
-    elif grep -q "mor-theme" "$gtk4" 2>/dev/null; then
-        rm "$gtk4"
-    fi
-    # The extensions follow ~/.config/tema too; without it they go back to their own violet.
+# glass-theme and the colour choice go only when every part is gone.
+all=1; for p in "${PARTS[@]}"; do want "$p" || all=0; done
+if ((all)); then
+    rm -f "$HOME/.local/bin/glass-theme"
     rm -rf "$HOME/.config/tema"
-    echo "  removed theme"
+    ((PURGE)) && rm -rf "${SRC:?}/himura-desktop"
+    echo "  removed glass-theme"
 fi
 
 if ((PURGE)); then

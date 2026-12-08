@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# glass-theme: pick the colour of every glass part at once.
+#
+#   glass-theme                 show the current theme and the list
+#   glass-theme blue            switch (the island, dock, widgets, windows and Glass Files follow live)
+#   glass-theme ios --tint 0.7  ios only: 0 = clearer glass, 1 = more tinted (default 0.5)
+#
+# The choice is one line in ~/.config/tema/current.json, which every part watches. Theme names
+# are the original Turkish ones; the English names work too.
+set -euo pipefail
+
+FILE="${XDG_CONFIG_HOME:-$HOME/.config}/tema/current.json"
+THEMES=(turkuaz yesil mavi mor gri cam fume ios)
+declare -A ABOUT=(
+    [turkuaz]="turquoise" [yesil]="green" [mavi]="blue" [mor]="violet, the original"
+    [gri]="grey" [cam]="glass: soft blue, rounded corners" [fume]="smoke: dark smoked glass, amber accent"
+    [ios]="iOS: liquid glass, system blue"
+)
+declare -A ALIAS=(
+    [turquoise]=turkuaz [green]=yesil [blue]=mavi [violet]=mor [purple]=mor [grey]=gri [gray]=gri
+    [glass]=cam [smoke]=fume
+)
+
+current() { sed -n 's/.*"name": *"\([a-z]*\)".*/\1/p' "$FILE" 2>/dev/null || true; }
+
+if (($# == 0)); then
+    now=$(current); now=${now:-mor}
+    for t in "${THEMES[@]}"; do
+        mark=' '; [[ $t == "$now" ]] && mark='*'
+        printf ' %s %-8s %s\n' "$mark" "$t" "${ABOUT[$t]}"
+    done
+    exit 0
+fi
+
+name=${ALIAS[$1]:-$1}
+[[ -n "${ABOUT[$name]+x}" ]] || { echo "Unknown theme: $1 (run glass-theme to see the list)" >&2; exit 1; }
+tint=
+if [[ "${2:-}" == --tint ]]; then
+    tint=${3:?--tint needs a number from 0 to 1}
+    [[ $tint =~ ^(0(\.[0-9]+)?|1(\.0+)?)$ ]] || { echo "--tint takes a number from 0 to 1" >&2; exit 1; }
+fi
+
+mkdir -p "$(dirname "$FILE")"
+# Written in place, not renamed over: the parts watch the folder for changes to current.json itself.
+if [[ -n $tint ]]; then
+    printf '{"name": "%s", "tint": %s}\n' "$name" "$tint" >"$FILE"
+else
+    printf '{"name": "%s"}\n' "$name" >"$FILE"
+fi
+echo "Theme: $name (${ABOUT[$name]})"
